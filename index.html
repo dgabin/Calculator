@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Real Estate Payment Plan Calculator</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      }
+
+      body {
+        margin: 0;
+        background: linear-gradient(160deg, #f6f7fb, #eef2ff);
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+
+      .card {
+        width: min(760px, 100%);
+        background: #fff;
+        border-radius: 18px;
+        box-shadow: 0 12px 28px rgba(36, 44, 74, 0.12);
+        padding: 24px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: clamp(1.4rem, 2.5vw, 2rem);
+      }
+
+      p {
+        margin-top: 0;
+        color: #4b5563;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 14px;
+      }
+
+      label {
+        display: block;
+        font-size: 0.92rem;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+
+      input {
+        width: 100%;
+        border: 1px solid #d6d7dc;
+        border-radius: 10px;
+        font-size: 1rem;
+        padding: 12px;
+        box-sizing: border-box;
+      }
+
+      .actions {
+        margin-top: 18px;
+        display: flex;
+        gap: 12px;
+      }
+
+      button {
+        border: none;
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .primary {
+        background: #4338ca;
+        color: #fff;
+      }
+
+      .secondary {
+        background: #e5e7eb;
+        color: #111827;
+      }
+
+      .results {
+        margin-top: 20px;
+        border-top: 1px solid #e5e7eb;
+        padding-top: 16px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .result-item {
+        background: #f8fafc;
+        border-radius: 10px;
+        padding: 10px 12px;
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .result-item strong {
+        color: #111827;
+      }
+
+      .error {
+        margin-top: 12px;
+        color: #b91c1c;
+        font-weight: 600;
+        min-height: 1.2em;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>Payment Plan Calculator</h1>
+      <p>
+        Enter the property total and payment percentages to calculate initial payment, contraentrega,
+        remaining balance, and monthly quote.
+      </p>
+
+      <form id="calculator-form">
+        <div class="grid">
+          <div>
+            <label for="totalAmount">Total Property Amount</label>
+            <input id="totalAmount" type="number" min="0" step="0.01" value="250000" required />
+          </div>
+          <div>
+            <label for="months">Months to Pay</label>
+            <input id="months" type="number" min="1" step="1" value="24" required />
+          </div>
+          <div>
+            <label for="initialPercentage">Initial Payment (%)</label>
+            <input id="initialPercentage" type="number" min="0" max="100" step="0.01" value="20" required />
+          </div>
+          <div>
+            <label for="contraentregaPercentage">Contraentrega (%)</label>
+            <input id="contraentregaPercentage" type="number" min="0" max="100" step="0.01" value="30" required />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="primary" type="submit">Calculate</button>
+          <button class="secondary" type="reset">Reset</button>
+        </div>
+      </form>
+
+      <div id="error" class="error" role="alert" aria-live="polite"></div>
+
+      <section class="results" aria-live="polite">
+        <div class="result-item"><span>Initial Payment</span><strong id="initialPayment">$0.00</strong></div>
+        <div class="result-item"><span>Contraentrega Payment</span><strong id="contraentregaPayment">$0.00</strong></div>
+        <div class="result-item"><span>Total Upfront Payments</span><strong id="totalUpfront">$0.00</strong></div>
+        <div class="result-item"><span>Remaining Balance</span><strong id="remainingBalance">$0.00</strong></div>
+        <div class="result-item"><span>Monthly Quote</span><strong id="monthlyQuote">$0.00</strong></div>
+      </section>
+    </main>
+
+    <script>
+      const form = document.getElementById('calculator-form');
+      const errorElement = document.getElementById('error');
+
+      const formatCurrency = (amount) =>
+        new Intl.NumberFormat('en-US', {
+          style: 'currency',
+          currency: 'USD',
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }).format(amount);
+
+      const updateResult = (id, value) => {
+        document.getElementById(id).textContent = formatCurrency(value);
+      };
+
+      const calculatePlan = () => {
+        const totalAmount = Number(document.getElementById('totalAmount').value);
+        const months = Number(document.getElementById('months').value);
+        const initialPercentage = Number(document.getElementById('initialPercentage').value);
+        const contraentregaPercentage = Number(document.getElementById('contraentregaPercentage').value);
+
+        if ([totalAmount, months, initialPercentage, contraentregaPercentage].some(Number.isNaN)) {
+          errorElement.textContent = 'Please complete all fields with valid numbers.';
+          return;
+        }
+
+        if (months <= 0) {
+          errorElement.textContent = 'Months to pay must be at least 1.';
+          return;
+        }
+
+        if (totalAmount < 0 || initialPercentage < 0 || contraentregaPercentage < 0) {
+          errorElement.textContent = 'Values cannot be negative.';
+          return;
+        }
+
+        const percentageTotal = initialPercentage + contraentregaPercentage;
+        if (percentageTotal > 100) {
+          errorElement.textContent = 'Initial payment + contraentrega cannot exceed 100%.';
+          return;
+        }
+
+        errorElement.textContent = '';
+
+        const initialPayment = totalAmount * (initialPercentage / 100);
+        const contraentregaPayment = totalAmount * (contraentregaPercentage / 100);
+        const totalUpfront = initialPayment + contraentregaPayment;
+        const remainingBalance = totalAmount - totalUpfront;
+        const monthlyQuote = remainingBalance / months;
+
+        updateResult('initialPayment', initialPayment);
+        updateResult('contraentregaPayment', contraentregaPayment);
+        updateResult('totalUpfront', totalUpfront);
+        updateResult('remainingBalance', remainingBalance);
+        updateResult('monthlyQuote', monthlyQuote);
+      };
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        calculatePlan();
+      });
+
+      form.addEventListener('reset', () => {
+        requestAnimationFrame(() => {
+          errorElement.textContent = '';
+          ['initialPayment', 'contraentregaPayment', 'totalUpfront', 'remainingBalance', 'monthlyQuote'].forEach(
+            (id) => (document.getElementById(id).textContent = '$0.00')
+          );
+        });
+      });
+
+      calculatePlan();
+    </script>
+  </body>
+</html>
